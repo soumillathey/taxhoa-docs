@@ -1,0 +1,45 @@
+import { getStudioDb, type StudioDbClient } from "../index";
+import { toCandidateDto } from "../candidates/queries";
+import { TAXHOA_FIXED } from "@/lib/taxhoa/constants";
+import { deriveOfferDeadline, formatSalaryInr } from "@/lib/taxhoa/format";
+import type { TaxhoaLetterDTO, TaxhoaSettingsDTO } from "@/lib/types/taxhoa";
+
+function parseLetterSlug(slug: string): TaxhoaLetterDTO["slug"] {
+  if (slug === "offer" || slug === "experience" || slug === "relieving") {
+    return slug;
+  }
+  throw new Error(`Unsupported TaxHoa letter slug: ${slug}`);
+}
+
+export function getTaxhoaData(db: StudioDbClient = getStudioDb()): TaxhoaSettingsDTO {
+  const row = db.query.taxhoaSettings
+    .findFirst({
+      with: {
+        candidate: true,
+        letters: { orderBy: { id: "asc" } },
+      },
+    })
+    .sync();
+
+  if (!row?.candidate) {
+    throw new Error("TaxHoa settings missing. Run `pnpm run db:seed`.");
+  }
+
+  return {
+    ...TAXHOA_FIXED,
+    benefits: [...TAXHOA_FIXED.benefits],
+    id: row.id,
+    candidateId: row.candidateId,
+    candidate: toCandidateDto(row.candidate),
+    formattedSalaryInr: formatSalaryInr(row.candidate.monthlyCompensationInr),
+    offerDate: row.offerDate,
+    offerDeadline: deriveOfferDeadline(row.offerDate),
+    joiningDate: row.joiningDate,
+    relievingDate: row.relievingDate,
+    issueDate: row.issueDate,
+    letters: row.letters.map((l) => ({
+      ...l,
+      slug: parseLetterSlug(l.slug),
+    })),
+  };
+}

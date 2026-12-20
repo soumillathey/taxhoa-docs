@@ -1,0 +1,96 @@
+export const STUDIO_SCHEMA_SQL = `
+  CREATE TABLE candidates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    first_name TEXT NOT NULL,
+    middle_name TEXT NOT NULL DEFAULT '',
+    last_name TEXT NOT NULL DEFAULT '',
+    role TEXT NOT NULL,
+    address_line_1 TEXT NOT NULL,
+    city TEXT NOT NULL,
+    state TEXT NOT NULL,
+    pin_code TEXT NOT NULL,
+    tax_id TEXT NOT NULL,
+    monthly_compensation_inr REAL NOT NULL
+  );
+
+  CREATE TABLE banks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    candidate_id INTEGER NOT NULL REFERENCES candidates(id) ON DELETE RESTRICT,
+    slug TEXT NOT NULL UNIQUE,
+    display_name TEXT NOT NULL,
+    footer_label TEXT NOT NULL,
+    account_type TEXT NOT NULL,
+    account_number TEXT NOT NULL,
+    branch TEXT NOT NULL,
+    ifsc TEXT NOT NULL,
+    currency TEXT NOT NULL DEFAULT 'INR',
+    opening_balance REAL NOT NULL,
+    page_1_item_count INTEGER NOT NULL DEFAULT 5,
+    expected_txn_count INTEGER NOT NULL DEFAULT 16,
+    password TEXT NOT NULL DEFAULT '',
+    logo_path TEXT,
+    watermark_path TEXT,
+    pdf_creator TEXT NOT NULL,
+    pdf_producer TEXT NOT NULL
+  );
+
+  CREATE TABLE bank_transactions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
+    sort_order INTEGER NOT NULL,
+    txn_date TEXT NOT NULL,
+    details TEXT NOT NULL,
+    debit REAL NOT NULL DEFAULT 0,
+    credit REAL NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE invoice_settings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    candidate_id INTEGER NOT NULL REFERENCES candidates(id) ON DELETE RESTRICT,
+    slip_count INTEGER NOT NULL DEFAULT 6,
+    last_month_year INTEGER NOT NULL,
+    last_month_month INTEGER NOT NULL,
+    last_month_day INTEGER NOT NULL
+  );
+
+  CREATE TABLE invoices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    settings_id INTEGER NOT NULL REFERENCES invoice_settings(id) ON DELETE CASCADE,
+    sort_order INTEGER NOT NULL,
+    invoice_no TEXT NOT NULL,
+    month_label TEXT NOT NULL,
+    buyer TEXT NOT NULL,
+    issue_date TEXT NOT NULL,
+    due_date TEXT NOT NULL,
+    payment_date TEXT NOT NULL,
+    due_date_iso TEXT NOT NULL,
+    exchange_rate REAL NOT NULL,
+    metadata_date_iso TEXT NOT NULL
+  );
+
+  CREATE TABLE taxhoa_settings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    candidate_id INTEGER NOT NULL REFERENCES candidates(id) ON DELETE RESTRICT,
+    offer_date TEXT NOT NULL,
+    joining_date TEXT NOT NULL,
+    relieving_date TEXT NOT NULL,
+    issue_date TEXT NOT NULL
+  );
+
+  CREATE TABLE taxhoa_letters (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    settings_id INTEGER NOT NULL REFERENCES taxhoa_settings(id) ON DELETE CASCADE,
+    slug TEXT NOT NULL UNIQUE,
+    pdf_file_prefix TEXT NOT NULL,
+    title_prefix TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    metadata_date_iso TEXT NOT NULL
+  );
+
+  CREATE INDEX banks_candidate_idx ON banks(candidate_id);
+  CREATE INDEX bank_transactions_bank_idx ON bank_transactions(bank_id);
+  CREATE INDEX invoice_settings_candidate_idx ON invoice_settings(candidate_id);
+  CREATE INDEX invoices_settings_idx ON invoices(settings_id);
+  CREATE INDEX taxhoa_settings_candidate_idx ON taxhoa_settings(candidate_id);
+  CREATE INDEX taxhoa_letters_settings_idx ON taxhoa_letters(settings_id);
+`;
